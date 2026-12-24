@@ -3,7 +3,7 @@ import * as webpush from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-function isAllowedPushEndpoint(endpoint: string) {
+function isAllowedPushEndpoint(endpoint: string): boolean {
   try {
     const url = new URL(endpoint);
     const host = url.hostname.toLowerCase();
@@ -36,11 +36,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const accessToken = authorization.slice(7);
+    const accessToken = authorization.slice(7).trim();
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    if (!accessToken) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!supabaseUrl || !publishableKey) {
+      console.error("Supabase authentication configuration is missing.");
+
+      return NextResponse.json(
+        { error: "Server authentication is unavailable." },
+        { status: 500 }
+      );
+    }
 
     const authClient = createClient(supabaseUrl, publishableKey, {
       auth: {
@@ -66,7 +82,16 @@ export async function POST(request: NextRequest) {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    if (adminError || !admin) {
+    if (adminError) {
+      console.error("Admin verification failed:", adminError.message);
+
+      return NextResponse.json(
+        { error: "Could not verify admin permission." },
+        { status: 500 }
+      );
+    }
+
+    if (!admin) {
       return NextResponse.json(
         { error: "Admin permission required." },
         { status: 403 }
@@ -74,10 +99,23 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Validate the requested tip.
-    const body = await request.json();
-    const tipId = Number(body.tipId);
+    let body: { tipId?: unknown };
 
-    if (!Number.isSafeInteger(tipId) || tipId <= 0) {
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON request body." },
+        { status: 400 }
+      );
+    }
+
+    const tipId = Number(body?.tipId);
+
+    if (
+      !Number.isSafeInteger(tipId) ||
+      tipId <= 0
+    ) {
       return NextResponse.json(
         { error: "A valid tip ID is required." },
         { status: 400 }
@@ -90,7 +128,16 @@ export async function POST(request: NextRequest) {
       .eq("id", tipId)
       .maybeSingle();
 
-    if (tipError || !tip || !tip.is_published) {
+    if (tipError) {
+      console.error("Tip lookup failed:", tipError.message);
+
+      return NextResponse.json(
+        { error: "Could not verify the published tip." },
+        { status: 500 }
+      );
+    }
+
+    if (!tip || !tip.is_published) {
       return NextResponse.json(
         { error: "Published tip not found." },
         { status: 404 }
@@ -103,6 +150,8 @@ export async function POST(request: NextRequest) {
     const subject = process.env.VAPID_SUBJECT;
 
     if (!publicKey || !privateKey || !subject) {
+      console.error("Push notification VAPID configuration is missing.");
+
       return NextResponse.json(
         { error: "Push notification server configuration is incomplete." },
         { status: 500 }
@@ -144,13 +193,25 @@ export async function POST(request: NextRequest) {
         .eq("is_active", true);
 
     if (subscriptionError) {
-      await supabaseAdmin
+      const { error: updateError } = await supabaseAdmin
         .from("push_notification_events")
         .update({
           status: "failed",
-          error_message: subscriptionError.message,
+          error_message: "Could not load active subscriptions.",
         })
         .eq("tip_id", tip.id);
+
+      if (updateError) {
+        console.error(
+          "Could not record subscription loading failure:",
+          updateError.message
+        );
+      }
+
+      console.error(
+        "Subscription loading failed:",
+        subscriptionError.message
+      );
 
       return NextResponse.json(
         { error: "Could not load subscriptions." },
@@ -158,10 +219,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 7. Prepare the notification.
+    const categoryRoutes: Record<string, string> = {
+      free_odds: "free-odds",
+      rollover: "rollover",
+      daily_tips: "daily-tips",
+      mikeka: "mikeka",
+    };
+
+    const categoryRoute = categoryRoutes[tip.category];
+
+    if (!categoryRoute) {
+      const { error: updateError } = await supabaseAdmin
+        .from("push_notification_events")
+        .update({
+          status: "failed",
+          error_message: "Unsupported tip category.",
+        })
+        .eq("tip_id", tip.id);
+
+      if (updateError) {
+        console.error(
+          "Could not record unsupported category:",
+          updateError.message
+        );
+      }
+
+      return NextResponse.json(
+        { error: "Unsupported tip category." },
+        { status: 400 }
+      );
+    }
+
     const payload = JSON.stringify({
       title: "MIKEKA YA CRIV",
       body: `New ${tip.category.replaceAll("_", " ")}: ${tip.title}`,
-      url: `/${tip.category === "free_odds" ? "free-odds" : tip.category === "daily_tips" ? "daily-tips" : tip.category}`,
+      url: `/${categoryRoute}`,
       tag: `tip-${tip.id}`,
     });
 
@@ -169,10 +262,22 @@ export async function POST(request: NextRequest) {
     let expiredCount = 0;
     let failedCount = 0;
 
-    // 7. Send notifications.
+    const failureDetails: string[] = [];
+
+    // 8. Send notifications.
     for (const subscription of subscriptions ?? []) {
       if (!isAllowedPushEndpoint(subscription.endpoint)) {
         failedCount++;
+
+        failureDetails.push(
+          `Subscription ${subscription.id}: unsupported push endpoint`
+        );
+
+        console.error(
+          "Push endpoint rejected:",
+          subscription.id
+        );
+
         continue;
       }
 
@@ -197,42 +302,81 @@ export async function POST(request: NextRequest) {
             ? Number(error.statusCode)
             : 0;
 
+        const errorName =
+          error instanceof Error
+            ? error.name
+            : "UnknownError";
+
         if (statusCode === 404 || statusCode === 410) {
-          await supabaseAdmin
+          const { error: deactivateError } = await supabaseAdmin
             .from("push_subscriptions")
             .update({ is_active: false })
             .eq("id", subscription.id);
 
+          if (deactivateError) {
+            console.error(
+              "Could not deactivate expired subscription:",
+              subscription.id,
+              deactivateError.message
+            );
+          }
+
           expiredCount++;
         } else {
           failedCount++;
-          console.error("Push delivery failed:", statusCode);
+
+          failureDetails.push(
+            `Subscription ${subscription.id}: HTTP ${statusCode}; ${errorName}`
+          );
+
+          console.error(
+            "Push delivery failed:",
+            {
+              subscriptionId: subscription.id,
+              statusCode,
+              errorName,
+            }
+          );
         }
       }
     }
 
-    // 8. Record delivery result.
+    // 9. Record the delivery result.
     const finalStatus = sentCount > 0 ? "sent" : "failed";
 
-    await supabaseAdmin
+    const eventErrorMessage =
+      failureDetails.length > 0
+        ? failureDetails.join("; ").slice(0, 1000)
+        : expiredCount > 0
+          ? `${expiredCount} subscriptions expired.`
+          : null;
+
+    const { error: eventUpdateError } = await supabaseAdmin
       .from("push_notification_events")
       .update({
         status: finalStatus,
         recipient_count: sentCount,
-        error_message:
-          failedCount > 0
-            ? `${failedCount} delivery attempts failed; ${expiredCount} subscriptions expired.`
-            : null,
+        error_message: eventErrorMessage,
         sent_at: sentCount > 0 ? new Date().toISOString() : null,
       })
       .eq("tip_id", tip.id);
 
+    if (eventUpdateError) {
+      console.error(
+        "Could not update push notification event:",
+        eventUpdateError.message
+      );
+    }
+
+    // 10. Return delivery results.
     return NextResponse.json({
       success: sentCount > 0,
       sent: sentCount,
       expired: expiredCount,
       failed: failedCount,
+      eventRecorded: !eventUpdateError,
     });
+
   } catch (error) {
     console.error("PUSH SEND ERROR:", error);
 
