@@ -61,6 +61,16 @@ type Advertisement = {
   placement: string;
 };
 
+type LearningTutorial = {
+  id: number;
+  title: string;
+  slug: string;
+  platform: string;
+  category: string;
+  description: string | null;
+  cover_image_path: string | null;
+};
+
 type SiteSettings = {
   site_name: string;
   tagline: string | null;
@@ -123,6 +133,24 @@ async function getHomepageAdvertisements(): Promise<Advertisement[]> {
   return (data ?? []) as Advertisement[];
 }
 
+async function getHomepageLearningTutorials(): Promise<LearningTutorial[]> {
+  const { data, error } = await supabase
+    .from("learning_tutorials")
+    .select(
+      "id, title, slug, platform, category, description, cover_image_path"
+    )
+    .eq("is_published", true)
+    .order("created_at", { ascending: false })
+    .limit(6);
+
+  if (error) {
+    console.error("LEARNING TUTORIALS ERROR:", error.message);
+    return [];
+  }
+
+  return (data ?? []) as LearningTutorial[];
+}
+
 // Only today's published tips appear on the homepage.
 async function getLatestTips(): Promise<LatestTip[]> {
   const today = getTanzaniaToday();
@@ -162,15 +190,15 @@ async function getLatestTips(): Promise<LatestTip[]> {
 }
 
 export default async function Home() {
-  // Wait for an actual request before reading the current date.
-  // This prevents Next.js Cache Components prerender errors.
   await connection();
 
-  const [settings, advertisements, latestTips] = await Promise.all([
-    getSiteSettings(),
-    getHomepageAdvertisements(),
-    getLatestTips(),
-  ]);
+  const [settings, advertisements, latestTips, learningTutorials] =
+    await Promise.all([
+      getSiteSettings(),
+      getHomepageAdvertisements(),
+      getLatestTips(),
+      getHomepageLearningTutorials(),
+    ]);
 
   const currentYear = new Date().getFullYear();
 
@@ -217,6 +245,7 @@ export default async function Home() {
           <Link href="/daily-tips">Daily Tips</Link>
           <Link href="/mikeka">Mikeka</Link>
           <Link href="/history">History</Link>
+          <Link href="/learning">Learning Center</Link>
         </nav>
 
         <span className="free-label">100% FREE</span>
@@ -411,6 +440,109 @@ export default async function Home() {
         </Link>
       </section>
 
+      {/* BETTING LEARNING CENTER */}
+      <section className="content-section">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">LEARN AND IMPROVE</span>
+            <h2>BETTING LEARNING CENTER</h2>
+            <p className="mt-2 text-sm text-gray-400">
+              Learn How to Use Betting Platforms
+            </p>
+          </div>
+
+          <span className="section-count">
+            {learningTutorials.length} GUIDES
+          </span>
+        </div>
+
+        {learningTutorials.length > 0 ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {learningTutorials.map((tutorial) => {
+              const coverUrl = tutorial.cover_image_path
+                ? supabase.storage
+                    .from("learning-tutorial-images")
+                    .getPublicUrl(tutorial.cover_image_path).data.publicUrl
+                : null;
+
+              return (
+                <Link
+                  key={tutorial.id}
+                  href={`/learning/${tutorial.slug}`}
+                  className="group overflow-hidden rounded-xl border border-gray-800 bg-[#111] transition hover:border-yellow-500"
+                >
+                  {coverUrl ? (
+                    <img
+                      src={coverUrl}
+                      alt={tutorial.title}
+                      className="h-48 w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-48 items-center justify-center bg-gradient-to-br from-gray-900 to-black text-5xl">
+                      {tutorial.platform === "1WIN"
+                        ? "🔵"
+                        : tutorial.platform === "Afropari"
+                          ? "🟡"
+                          : "🎓"}
+                    </div>
+                  )}
+
+                  <div className="p-5">
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      <span
+                        className={`rounded px-3 py-1 text-xs font-bold ${
+                          tutorial.platform === "1WIN"
+                            ? "bg-blue-500/15 text-blue-400"
+                            : "bg-yellow-500/15 text-yellow-400"
+                        }`}
+                      >
+                        {tutorial.platform}
+                      </span>
+
+                      <span className="rounded bg-gray-800 px-3 py-1 text-xs text-gray-300">
+                        {tutorial.category}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-white transition group-hover:text-yellow-400">
+                      {tutorial.title}
+                    </h3>
+
+                    {tutorial.description && (
+                      <p className="mt-2 line-clamp-3 text-sm text-gray-400">
+                        {tutorial.description}
+                      </p>
+                    )}
+
+                    <span className="mt-5 inline-block text-sm font-bold text-yellow-400">
+                      Read Tutorial →
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-gray-800 bg-[#111] p-6 text-gray-400">
+            New learning guides will appear here soon.
+          </p>
+        )}
+
+        <div className="mt-8 text-center">
+          <Link
+            href="/learning"
+            className="inline-block rounded-lg bg-[#facc15] px-7 py-3 font-black text-black transition hover:bg-yellow-300"
+          >
+            EXPLORE ALL TUTORIALS →
+          </Link>
+        </div>
+
+        <p className="mt-6 text-center text-xs text-gray-500">
+          18+ only. Learn responsibly. Betting involves financial risk.
+          Never bet money you cannot afford to lose.
+        </p>
+      </section>
+
       {/* FOOTER */}
       <footer className="footer">
         <Link href="/" className="footer-brand">
@@ -464,6 +596,7 @@ export default async function Home() {
           <Link href="/daily-tips">Daily Tips</Link>
           <Link href="/mikeka">Mikeka</Link>
           <Link href="/history">History</Link>
+          <Link href="/learning">Learning Center</Link>
         </div>
 
         <p className="copyright">

@@ -19,8 +19,21 @@ const navigation = [
   {
     label: "MANAGEMENT",
     items: [
-      { name: "Advertisements", href: "/admin/advertisements", icon: "◈" },
-      { name: "Website Settings", href: "/admin/settings", icon: "⚙" },
+      {
+        name: "Betting Learning Center",
+        href: "/admin/learning",
+        icon: "🎓",
+      },
+      {
+        name: "Advertisements",
+        href: "/admin/advertisements",
+        icon: "◈",
+      },
+      {
+        name: "Website Settings",
+        href: "/admin/settings",
+        icon: "⚙",
+      },
     ],
   },
 ];
@@ -28,18 +41,22 @@ const navigation = [
 export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
     setLoggingOut(true);
+
     await supabase.auth.signOut();
+
     router.replace("/admin/login");
     router.refresh();
   }
 
   return (
     <>
+      {/* MOBILE MENU BUTTON */}
       <button
         onClick={() => setMobileOpen(!mobileOpen)}
         className="fixed left-4 top-4 z-[60] rounded-lg border border-gray-700 bg-[#111] px-4 py-3 text-xl text-yellow-400 lg:hidden"
@@ -48,6 +65,7 @@ export default function AdminSidebar() {
         {mobileOpen ? "✕" : "☰"}
       </button>
 
+      {/* MOBILE BACKGROUND OVERLAY */}
       {mobileOpen && (
         <button
           className="fixed inset-0 z-40 bg-black/70 lg:hidden"
@@ -56,20 +74,24 @@ export default function AdminSidebar() {
         />
       )}
 
+      {/* SIDEBAR */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-gray-800 bg-[#0d0d0d] transition-transform duration-300 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } lg:translate-x-0`}
       >
+        {/* BRAND */}
         <div className="border-b border-gray-800 px-6 py-7">
           <p className="text-xl font-black tracking-wider text-yellow-400">
             MIKEKA YA CRIV
           </p>
+
           <p className="mt-2 text-xs tracking-widest text-gray-500">
             ADMINISTRATION PANEL
           </p>
         </div>
 
+        {/* NAVIGATION */}
         <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
           {navigation.map((group) => (
             <div key={group.label}>
@@ -98,6 +120,7 @@ export default function AdminSidebar() {
                       <span className="w-5 text-center text-lg">
                         {item.icon}
                       </span>
+
                       {item.name}
                     </Link>
                   );
@@ -107,6 +130,7 @@ export default function AdminSidebar() {
           ))}
         </nav>
 
+        {/* BOTTOM MENU */}
         <div className="border-t border-gray-800 p-4">
           <Link
             href="/"
@@ -123,6 +147,7 @@ export default function AdminSidebar() {
             className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-bold text-red-400 hover:bg-red-950 disabled:opacity-50"
           >
             <span>⇥</span>
+
             {loggingOut ? "Logging out..." : "Logout"}
           </button>
         </div>
@@ -130,4 +155,3 @@ export default function AdminSidebar() {
     </>
   );
 }
-
