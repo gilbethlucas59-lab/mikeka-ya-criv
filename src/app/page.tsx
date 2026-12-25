@@ -590,6 +590,21 @@ export default async function Home() {
           </div>
         )}
 
+        {/* OFFICIAL WHATSAPP CHANNEL */}
+        <div className="mt-5 flex justify-center">
+          <a
+            href="https://whatsapp.com/channel/0029Vb6Qb2GKWEKvz0oUq03r"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Join the official MIKEKA YA CRIV WhatsApp Channel"
+            className="inline-flex items-center justify-center gap-3 rounded-xl border border-green-500/40 bg-green-600 px-5 py-3 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-green-950/30 transition duration-200 hover:-translate-y-0.5 hover:bg-green-500 hover:shadow-green-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          >
+            <span aria-hidden="true" className="text-xl">💬</span>
+            <span>JOIN OUR WHATSAPP CHANNEL</span>
+            <span aria-hidden="true" className="text-base">↗</span>
+          </a>
+        </div>
+
         <div className="footer-links">
           <Link href="/free-odds">Free Odds</Link>
           <Link href="/rollover">Rollover</Link>
