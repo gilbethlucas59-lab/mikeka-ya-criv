@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getTips, type Tip } from "@/lib/tips";
+import { getTodayTips, type Tip } from "@/lib/tips";
 import { supabase } from "@/lib/supabase";
 
 type SiteSettings = {
@@ -19,32 +19,37 @@ export default function FreeOddsPage() {
     logo_path: null,
     tagline: "Free football tips. One platform.",
   });
+
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState<number | null>(null);
 
   useEffect(() => {
     async function loadPage() {
-      const [tipsResult, settingsResult] = await Promise.all([
-        getTips("free_odds"),
-        supabase
-          .from("site_settings")
-          .select("site_name, logo_path, tagline")
-          .eq("id", true)
-          .maybeSingle(),
-      ]);
+      try {
+        const [tipsResult, settingsResult] = await Promise.all([
+          getTodayTips("free_odds"),
+          supabase
+            .from("site_settings")
+            .select("site_name, logo_path, tagline")
+            .eq("id", true)
+            .maybeSingle(),
+        ]);
 
-      setTips(tipsResult);
+        setTips(tipsResult);
 
-      if (settingsResult.data) {
-        setSettings({
-          site_name:
-            settingsResult.data.site_name || "MIKEKA YA CRIV",
-          logo_path: settingsResult.data.logo_path,
-          tagline: settingsResult.data.tagline,
-        });
+        if (settingsResult.data) {
+          setSettings({
+            site_name:
+              settingsResult.data.site_name || "MIKEKA YA CRIV",
+            logo_path: settingsResult.data.logo_path,
+            tagline: settingsResult.data.tagline,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to load Free Odds:", error);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadPage();
@@ -69,9 +74,11 @@ export default function FreeOddsPage() {
   }
 
   const logoUrl = settings.logo_path
-    ? supabase.storage
-        .from("site-assets")
-        .getPublicUrl(settings.logo_path).data.publicUrl
+    ? settings.logo_path.startsWith("http")
+      ? settings.logo_path
+      : supabase.storage
+          .from("site-assets")
+          .getPublicUrl(settings.logo_path).data.publicUrl
     : null;
 
   return (
@@ -122,7 +129,7 @@ export default function FreeOddsPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Latest Free Tips</h2>
+            <h2 className="text-2xl font-bold">Today's Free Tips</h2>
 
             <span className="text-sm text-gray-400">
               {tips.length} ticket(s)
@@ -131,12 +138,12 @@ export default function FreeOddsPage() {
 
           {loading ? (
             <p className="py-10 text-center text-gray-400">
-              Loading free tips...
+              Loading today's free tips...
             </p>
           ) : tips.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#111] p-10 text-center">
               <h3 className="text-xl font-bold">
-                No Free Odds Available
+                No Free Odds Available Today
               </h3>
 
               <p className="mt-3 text-gray-400">

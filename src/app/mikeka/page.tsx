@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTips, type Tip } from "@/lib/tips";
+import { getTodayTips, type Tip } from "@/lib/tips";
 import { supabase } from "@/lib/supabase";
 
 type SiteSettings = {
@@ -24,22 +24,26 @@ export default function MikekaPage() {
 
   useEffect(() => {
     async function loadPage() {
-      const [tipsData, settingsResult] = await Promise.all([
-        getTips("mikeka"),
-        supabase
-          .from("site_settings")
-          .select("site_name, tagline, logo_path")
-          .eq("id", true)
-          .maybeSingle(),
-      ]);
+      try {
+        const [tipsData, settingsResult] = await Promise.all([
+          getTodayTips("mikeka"),
+          supabase
+            .from("site_settings")
+            .select("site_name, tagline, logo_path")
+            .eq("id", true)
+            .maybeSingle(),
+        ]);
 
-      setMikeka(tipsData);
+        setMikeka(tipsData);
 
-      if (settingsResult.data) {
-        setSettings(settingsResult.data);
+        if (settingsResult.data) {
+          setSettings(settingsResult.data);
+        }
+      } catch (error) {
+        console.error("Failed to load mikeka:", error);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadPage();
@@ -123,7 +127,7 @@ export default function MikekaPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Latest Mikeka</h2>
+            <h2 className="text-2xl font-bold">Today's Mikeka</h2>
 
             <span className="text-sm text-gray-400">
               {mikeka.length} ticket(s)
@@ -132,12 +136,12 @@ export default function MikekaPage() {
 
           {loading ? (
             <p className="py-10 text-center text-gray-400">
-              Loading mikeka...
+              Loading today's mikeka...
             </p>
           ) : mikeka.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#111] p-10 text-center">
               <h3 className="text-xl font-bold">
-                No Mikeka Available
+                No Mikeka Available Today
               </h3>
 
               <p className="mt-3 text-gray-400">

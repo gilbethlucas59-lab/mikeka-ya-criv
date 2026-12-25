@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTips, type Tip } from "@/lib/tips";
+import { getTodayTips, type Tip } from "@/lib/tips";
 import { supabase } from "@/lib/supabase";
 
 type SiteSettings = {
@@ -15,6 +15,7 @@ export default function DailyTipsPage() {
   const [tips, setTips] = useState<Tip[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState<number | null>(null);
+
   const [settings, setSettings] = useState<SiteSettings>({
     site_name: "MIKEKA YA CRIV",
     tagline: "Free football tips. One platform.",
@@ -24,7 +25,7 @@ export default function DailyTipsPage() {
   useEffect(() => {
     async function loadPage() {
       const [tipsData, settingsResult] = await Promise.all([
-        getTips("daily_tips"),
+        getTodayTips("daily_tips"),
         supabase
           .from("site_settings")
           .select("site_name, tagline, logo_path")
@@ -95,6 +96,7 @@ export default function DailyTipsPage() {
             <h2 className="text-lg font-black tracking-wide">
               {settings.site_name}
             </h2>
+
             <p className="text-xs text-gray-400">
               {settings.tagline}
             </p>
@@ -121,7 +123,7 @@ export default function DailyTipsPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Latest Tickets</h2>
+            <h2 className="text-2xl font-bold">Today's Tickets</h2>
 
             <span className="text-sm text-gray-400">
               {tips.length} ticket(s)
@@ -135,7 +137,7 @@ export default function DailyTipsPage() {
           ) : tips.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#111] p-10 text-center">
               <h3 className="text-xl font-bold">
-                No Daily Tips Available
+                No Daily Tips Available Today
               </h3>
 
               <p className="mt-3 text-gray-400">

@@ -1,8 +1,11 @@
 
 import Link from "next/link";
+import { connection } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { getTanzaniaToday } from "@/lib/tips";
 import LatestTips from "@/components/LatestTips";
 import type { LatestTip } from "@/components/LatestTips";
+
 export const instant = false;
 
 const categories = [
@@ -120,14 +123,17 @@ async function getHomepageAdvertisements(): Promise<Advertisement[]> {
   return (data ?? []) as Advertisement[];
 }
 
+// Only today's published tips appear on the homepage.
 async function getLatestTips(): Promise<LatestTip[]> {
+  const today = getTanzaniaToday();
+
   const { data, error } = await supabase
     .from("tips")
     .select(
       "id, title, category, bookmaker, booking_code, total_odds, match_count, screenshot_path, ticket_date, status"
     )
     .eq("is_published", true)
-    .order("ticket_date", { ascending: false })
+    .eq("ticket_date", today)
     .order("created_at", { ascending: false })
     .limit(6);
 
@@ -156,16 +162,24 @@ async function getLatestTips(): Promise<LatestTip[]> {
 }
 
 export default async function Home() {
+  // Wait for an actual request before reading the current date.
+  // This prevents Next.js Cache Components prerender errors.
+  await connection();
+
   const [settings, advertisements, latestTips] = await Promise.all([
     getSiteSettings(),
     getHomepageAdvertisements(),
     getLatestTips(),
   ]);
 
+  const currentYear = new Date().getFullYear();
+
   const logoUrl = settings.logo_path
-    ? supabase.storage
-        .from("site-assets")
-        .getPublicUrl(settings.logo_path).data.publicUrl
+    ? settings.logo_path.startsWith("http")
+      ? settings.logo_path
+      : supabase.storage
+          .from("site-assets")
+          .getPublicUrl(settings.logo_path).data.publicUrl
     : null;
 
   const socialLinks = [
@@ -251,6 +265,7 @@ export default async function Home() {
             <span className="text-xs font-bold uppercase tracking-widest text-yellow-400">
               📢 Announcement
             </span>
+
             <p className="mt-2 text-sm leading-relaxed text-white">
               {settings.announcement}
             </p>
@@ -377,7 +392,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* LATEST PUBLISHED TIPS */}
+      {/* TODAY'S PUBLISHED TIPS */}
       <LatestTips tips={latestTips} />
 
       {/* HISTORY SECTION */}
@@ -385,6 +400,7 @@ export default async function Home() {
         <div>
           <span className="eyebrow">ALL YOUR PREVIOUS TIPS</span>
           <h2>Never lose track of your history.</h2>
+
           <p>
             Find previous booking codes, screenshots and match results.
           </p>
@@ -411,7 +427,8 @@ export default async function Home() {
         </Link>
 
         <p>
-          {settings.tagline || "Free football tips. One platform. Everyone welcome."}
+          {settings.tagline ||
+            "Free football tips. One platform. Everyone welcome."}
         </p>
 
         {settings.contact_email && (
@@ -450,7 +467,7 @@ export default async function Home() {
         </div>
 
         <p className="copyright">
-          © {new Date().getFullYear()} {settings.site_name}. All rights reserved.
+          © {currentYear} {settings.site_name}. All rights reserved.
         </p>
 
         <p className="disclaimer">
