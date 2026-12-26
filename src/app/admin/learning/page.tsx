@@ -667,7 +667,8 @@ export default function LearningAdminPage() {
     <div className="min-h-screen bg-[#080808] text-white">
       <AdminSidebar />
 
-      <main className="px-4 py-10 pt-20 lg:ml-72 lg:px-10 lg:pt-10">
+      <main className="min-h-screen px-4 py-10 pt-20 lg:ml-72 lg:px-10 lg:pt-10">
+        <div className="mx-auto w-full max-w-[1600px]">
 
         <h1 className="mb-2 text-3xl font-black text-[#facc15]">
           BETTING LEARNING CENTER
@@ -1116,6 +1117,7 @@ export default function LearningAdminPage() {
           you cannot afford to lose.
         </p>
 
+        </div>
       </main>
     </div>
   );

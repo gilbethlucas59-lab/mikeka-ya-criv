@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase";
 
 type SiteSettings = {
   site_name: string;
-  logo_path: string | null;
   tagline: string | null;
 };
 
@@ -16,7 +15,6 @@ export default function FreeOddsPage() {
   const [tips, setTips] = useState<Tip[]>([]);
   const [settings, setSettings] = useState<SiteSettings>({
     site_name: "MIKEKA YA CRIV",
-    logo_path: null,
     tagline: "Free football tips. One platform.",
   });
 
@@ -30,7 +28,7 @@ export default function FreeOddsPage() {
           getTodayTips("free_odds"),
           supabase
             .from("site_settings")
-            .select("site_name, logo_path, tagline")
+            .select("site_name, tagline")
             .eq("id", true)
             .maybeSingle(),
         ]);
@@ -41,7 +39,6 @@ export default function FreeOddsPage() {
           setSettings({
             site_name:
               settingsResult.data.site_name || "MIKEKA YA CRIV",
-            logo_path: settingsResult.data.logo_path,
             tagline: settingsResult.data.tagline,
           });
         }
@@ -73,13 +70,7 @@ export default function FreeOddsPage() {
       .getPublicUrl(path).data.publicUrl;
   }
 
-  const logoUrl = settings.logo_path
-    ? settings.logo_path.startsWith("http")
-      ? settings.logo_path
-      : supabase.storage
-          .from("site-assets")
-          .getPublicUrl(settings.logo_path).data.publicUrl
-    : null;
+  const logoUrl = "/logo.png";
 
   return (
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
@@ -93,7 +84,7 @@ export default function FreeOddsPage() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="h-12 w-12 rounded-lg object-contain"
+              className="brand-logo-page"
             />
           ) : (
             <span className="text-3xl">⚽</span>

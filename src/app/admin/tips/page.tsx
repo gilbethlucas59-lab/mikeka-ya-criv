@@ -495,7 +495,7 @@ export default function ManageTipsPage() {
       <AdminSidebar />
 
       <main className="min-h-screen px-4 py-10 pt-20 text-white lg:ml-72 lg:px-10 lg:pt-10">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-full max-w-[1600px]">
 
           <button
             onClick={() => router.push("/admin")}

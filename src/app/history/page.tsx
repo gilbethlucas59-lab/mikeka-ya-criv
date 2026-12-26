@@ -20,7 +20,6 @@ const categoryNames: Record<string, string> = {
 type SiteSettings = {
   site_name: string;
   tagline: string | null;
-  logo_path: string | null;
 };
 
 export default function HistoryPage() {
@@ -37,7 +36,6 @@ export default function HistoryPage() {
   const [settings, setSettings] = useState<SiteSettings>({
     site_name: "MIKEKA YA CRIV",
     tagline: "Free football tips. One platform.",
-    logo_path: null,
   });
 
   // Read Tanzania date after the component mounts.
@@ -58,7 +56,7 @@ export default function HistoryPage() {
           Promise.all(categories.map((item) => getTips(item))),
           supabase
             .from("site_settings")
-            .select("site_name, tagline, logo_path")
+            .select("site_name, tagline")
             .eq("id", true)
             .maybeSingle(),
         ]);
@@ -156,19 +154,6 @@ export default function HistoryPage() {
       .getPublicUrl(path).data.publicUrl;
   }
 
-  function getLogoUrl(path: string) {
-    if (!path) {
-      return "";
-    }
-
-    if (path.startsWith("http")) {
-      return path;
-    }
-
-    return supabase.storage
-      .from("site-assets")
-      .getPublicUrl(path).data.publicUrl;
-  }
 
   function formatDate(dateValue: string) {
     const [year, month, day] = dateValue.split("-").map(Number);
@@ -201,7 +186,7 @@ export default function HistoryPage() {
     setDate("");
   }
 
-  const logoUrl = getLogoUrl(settings.logo_path || "");
+  const logoUrl = "/logo.png";
 
   return (
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
@@ -220,7 +205,7 @@ export default function HistoryPage() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="h-12 w-12 rounded-lg border border-gray-800 object-contain"
+              className="brand-logo-page"
             />
           )}
 

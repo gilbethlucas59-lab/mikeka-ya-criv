@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase";
 type SiteSettings = {
   site_name: string;
   tagline: string | null;
-  logo_path: string | null;
 };
 
 export default function DailyTipsPage() {
@@ -19,7 +18,6 @@ export default function DailyTipsPage() {
   const [settings, setSettings] = useState<SiteSettings>({
     site_name: "MIKEKA YA CRIV",
     tagline: "Free football tips. One platform.",
-    logo_path: null,
   });
 
   useEffect(() => {
@@ -28,7 +26,7 @@ export default function DailyTipsPage() {
         getTodayTips("daily_tips"),
         supabase
           .from("site_settings")
-          .select("site_name, tagline, logo_path")
+          .select("site_name, tagline")
           .eq("id", true)
           .maybeSingle(),
       ]);
@@ -63,17 +61,8 @@ export default function DailyTipsPage() {
       .getPublicUrl(path).data.publicUrl;
   }
 
-  function getLogoUrl(path: string) {
-    if (!path) return "";
 
-    if (path.startsWith("http")) return path;
-
-    return supabase.storage
-      .from("site-assets")
-      .getPublicUrl(path).data.publicUrl;
-  }
-
-  const logoUrl = getLogoUrl(settings.logo_path || "");
+  const logoUrl = "/logo.png";
 
   return (
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
@@ -88,7 +77,7 @@ export default function DailyTipsPage() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="h-12 w-12 rounded-lg border border-gray-800 object-contain"
+              className="brand-logo-page"
             />
           )}
 

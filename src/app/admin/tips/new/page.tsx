@@ -291,7 +291,7 @@ export default function NewTipPage() {
       <AdminSidebar />
 
       <main className="min-h-screen px-4 py-10 pt-20 lg:ml-72 lg:px-10 lg:pt-10">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto w-full max-w-[1600px]">
 
           <div className="mb-8">
             <p className="font-bold tracking-[0.3em] text-yellow-400">
@@ -309,7 +309,7 @@ export default function NewTipPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-2xl border border-yellow-500/20 bg-[#111] p-6"
+            className="w-full space-y-5 rounded-2xl border border-yellow-500/20 bg-[#111] p-6"
           >
             <div>
               <label htmlFor="title" className="mb-2 block text-sm">

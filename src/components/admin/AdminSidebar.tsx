@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 const navigation = [
@@ -13,7 +13,7 @@ const navigation = [
       { name: "Dashboard", href: "/admin", icon: "▦" },
       { name: "Add New Tip", href: "/admin/tips/new", icon: "+" },
       { name: "Manage Tips", href: "/admin/tips", icon: "▤" },
-      { name: "Tips History", href: "/history", icon: "◷" },
+      { name: "Tips History", href: "/admin/history", icon: "◷" },
     ],
   },
   {
@@ -44,6 +44,40 @@ export default function AdminSidebar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [publicProfile, setPublicProfile] = useState<{
+    displayName: string;
+    username: string;
+    avatarUrl: string;
+  } | null>(null);
+
+  useEffect(() => {
+    async function loadPublicProfile() {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("admin_display_name, admin_username, admin_avatar_path, admin_profile_visible")
+        .eq("id", true)
+        .maybeSingle();
+
+      if (error || !data || !data.admin_profile_visible) {
+        setPublicProfile(null);
+        return;
+      }
+
+      const avatarUrl = data.admin_avatar_path
+        ? supabase.storage
+            .from("site-assets")
+            .getPublicUrl(data.admin_avatar_path).data.publicUrl
+        : "";
+
+      setPublicProfile({
+        displayName: data.admin_display_name || "Admin",
+        username: data.admin_username || "",
+        avatarUrl,
+      });
+    }
+
+    loadPublicProfile();
+  }, []);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -90,6 +124,39 @@ export default function AdminSidebar() {
             ADMINISTRATION PANEL
           </p>
         </div>
+
+        {/* PUBLIC ADMIN PROFILE */}
+        {publicProfile && (
+          <div className="border-b border-gray-800 px-5 py-5">
+            <div className="flex items-center gap-3">
+              {publicProfile.avatarUrl ? (
+                <img
+                  src={publicProfile.avatarUrl}
+                  alt={publicProfile.displayName}
+                  className="h-12 w-12 rounded-full border-2 border-yellow-500/50 object-cover"
+                />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-yellow-500/50 bg-yellow-500/10 text-lg font-black text-yellow-400">
+                  {publicProfile.displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-white">
+                  {publicProfile.displayName}
+                </p>
+                {publicProfile.username && (
+                  <p className="mt-1 truncate text-xs text-gray-400">
+                    {publicProfile.username}
+                  </p>
+                )}
+                <p className="mt-1 text-[10px] font-bold tracking-wider text-yellow-500">
+                  PUBLIC ADMIN
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* NAVIGATION */}
         <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">

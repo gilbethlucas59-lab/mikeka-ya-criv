@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { getTanzaniaToday } from "@/lib/tips";
 import LatestTips from "@/components/LatestTips";
 import type { LatestTip } from "@/components/LatestTips";
+import HeroSlideshow from "@/components/HeroSlideshow";
 
 export const instant = false;
 
@@ -74,32 +75,40 @@ type LearningTutorial = {
 type SiteSettings = {
   site_name: string;
   tagline: string | null;
-  logo_path: string | null;
   contact_email: string | null;
   whatsapp_url: string | null;
   telegram_url: string | null;
   instagram_url: string | null;
   facebook_url: string | null;
   announcement: string | null;
+  admin_display_name: string | null;
+  admin_username: string | null;
+  admin_bio: string | null;
+  admin_avatar_path: string | null;
+  admin_profile_visible: boolean;
 };
 
 const defaultSettings: SiteSettings = {
   site_name: "MIKEKA YA CRIV",
   tagline: "Free football tips. One platform.",
-  logo_path: null,
   contact_email: null,
   whatsapp_url: null,
   telegram_url: null,
   instagram_url: null,
   facebook_url: null,
   announcement: null,
+  admin_display_name: null,
+  admin_username: null,
+  admin_bio: null,
+  admin_avatar_path: null,
+  admin_profile_visible: false,
 };
 
 async function getSiteSettings(): Promise<SiteSettings> {
   const { data, error } = await supabase
     .from("site_settings")
     .select(
-      "site_name, tagline, logo_path, contact_email, whatsapp_url, telegram_url, instagram_url, facebook_url, announcement"
+      "site_name, tagline, contact_email, whatsapp_url, telegram_url, instagram_url, facebook_url, announcement, admin_display_name, admin_username, admin_bio, admin_avatar_path, admin_profile_visible"
     )
     .eq("id", true)
     .maybeSingle();
@@ -202,13 +211,22 @@ export default async function Home() {
 
   const currentYear = new Date().getFullYear();
 
-  const logoUrl = settings.logo_path
-    ? settings.logo_path.startsWith("http")
-      ? settings.logo_path
-      : supabase.storage
-          .from("site-assets")
-          .getPublicUrl(settings.logo_path).data.publicUrl
+  const logoUrl = "/logo.png";
+
+  const adminAvatarUrl = settings.admin_avatar_path
+    ? supabase.storage
+        .from("site-assets")
+        .getPublicUrl(settings.admin_avatar_path).data.publicUrl
     : null;
+
+  const showAdminProfile =
+    settings.admin_profile_visible &&
+    Boolean(
+      settings.admin_display_name ||
+      settings.admin_username ||
+      settings.admin_bio ||
+      adminAvatarUrl
+    );
 
   const socialLinks = [
     { label: "WhatsApp", url: settings.whatsapp_url },
@@ -228,7 +246,8 @@ export default async function Home() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="h-10 w-10 rounded object-contain"
+              className="brand-logo"
+              loading="eager"
             />
           ) : (
             <span className="brand-ball">⚽</span>
@@ -251,8 +270,24 @@ export default async function Home() {
         <span className="free-label">100% FREE</span>
       </header>
 
-      {/* HERO SECTION */}
-      <section className="hero">
+      {/* HERO SECTION WITH MANUAL AND AUTOMATIC SLIDING */}
+      <HeroSlideshow
+        images={[
+          "/hero-slides-enhanced/00-stadium-current.jpg",
+          "/hero-slides-enhanced/1.jpg",
+          "/hero-slides-enhanced/2.jpg",
+          "/hero-slides-enhanced/3.jpg",
+          "/hero-slides-enhanced/4.jpg",
+          "/hero-slides-enhanced/5.jpg",
+          "/hero-slides-enhanced/6.jpg",
+          "/hero-slides-enhanced/7.jpg",
+          "/hero-slides-enhanced/8.jpg",
+          "/hero-slides-enhanced/9.jpg",
+          "/hero-slides-enhanced/10.jpg",
+          "/hero-slides-enhanced/11.jpg",
+          "/hero-slides-enhanced/12.jpg",
+        ]}
+      >
         <div className="hero-overlay">
           <span className="hero-tag">
             WELCOME TO YOUR FOOTBALL TIPS CENTER
@@ -285,7 +320,7 @@ export default async function Home() {
             <span className="onewin">1WIN</span>
           </div>
         </div>
-      </section>
+      </HeroSlideshow>
 
       {/* WEBSITE ANNOUNCEMENT */}
       {settings.announcement && (
@@ -543,6 +578,53 @@ export default async function Home() {
         </p>
       </section>
 
+      {/* PUBLIC ADMIN PROFILE */}
+      {showAdminProfile && (
+        <section className="content-section">
+          <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-yellow-500/30 bg-gradient-to-br from-[#151515] to-black p-6 text-center shadow-xl sm:p-8">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-yellow-500">
+              MEET THE ADMIN
+            </span>
+
+            <div className="mt-5 flex justify-center">
+              {adminAvatarUrl ? (
+                <img
+                  src={adminAvatarUrl}
+                  alt={settings.admin_display_name || "Admin profile"}
+                  className="h-28 w-28 rounded-full border-2 border-yellow-500 object-cover shadow-lg"
+                />
+              ) : (
+                <div className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-yellow-500 bg-[#222] text-4xl font-black text-yellow-400">
+                  {(settings.admin_display_name || "A").charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
+
+            {settings.admin_display_name && (
+              <h2 className="mt-4 text-2xl font-black text-white">
+                {settings.admin_display_name}
+              </h2>
+            )}
+
+            {settings.admin_username && (
+              <p className="mt-1 text-sm font-semibold text-yellow-400">
+                @{settings.admin_username.replace(/^@/, "")}
+              </p>
+            )}
+
+            {settings.admin_bio && (
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-gray-300">
+                {settings.admin_bio}
+              </p>
+            )}
+
+            <div className="mt-5 text-xs font-bold uppercase tracking-wider text-gray-500">
+              MIKEKA YA CRIV · ADMIN
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* FOOTER */}
       <footer className="footer">
         <Link href="/" className="footer-brand">
@@ -550,7 +632,7 @@ export default async function Home() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="inline-block h-8 w-8 rounded object-contain"
+              className="brand-logo-footer"
             />
           ) : (
             "⚽"

@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase";
 
 type SiteSettings = {
   site_name: string;
-  logo_path: string | null;
   tagline: string | null;
 };
 
@@ -21,7 +20,6 @@ export default function RolloverPage() {
 
   const [settings, setSettings] = useState<SiteSettings>({
     site_name: "MIKEKA YA CRIV",
-    logo_path: null,
     tagline: "Free football tips. One platform.",
   });
 
@@ -44,7 +42,7 @@ export default function RolloverPage() {
           getTips("rollover"),
           supabase
             .from("site_settings")
-            .select("site_name, logo_path, tagline")
+            .select("site_name, tagline")
             .eq("id", true)
             .maybeSingle(),
         ]);
@@ -55,7 +53,6 @@ export default function RolloverPage() {
           setSettings({
             site_name:
               settingsResult.data.site_name || "MIKEKA YA CRIV",
-            logo_path: settingsResult.data.logo_path,
             tagline: settingsResult.data.tagline,
           });
         }
@@ -137,13 +134,7 @@ export default function RolloverPage() {
     }
   }
 
-  const logoUrl = settings.logo_path
-    ? settings.logo_path.startsWith("http")
-      ? settings.logo_path
-      : supabase.storage
-          .from("site-assets")
-          .getPublicUrl(settings.logo_path).data.publicUrl
-    : null;
+  const logoUrl = "/logo.png";
 
   return (
     <main className="min-h-screen bg-[#080808] px-4 py-10 text-white md:px-6">
@@ -162,7 +153,7 @@ export default function RolloverPage() {
             <img
               src={logoUrl}
               alt={`${settings.site_name} logo`}
-              className="h-12 w-12 rounded-lg object-contain"
+              className="brand-logo-page"
             />
           ) : (
             <span className="text-3xl">⚽</span>
