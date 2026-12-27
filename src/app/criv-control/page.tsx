@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -19,60 +20,80 @@ export default function AdminLoginPage() {
 
     setLoading(true);
     setError("");
+    let loginStage = "starting";
 
     try {
-      const { data, error: loginError } =
-        await supabase.auth.signInWithPassword({
+      loginStage = "sending login request";
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
           email: email.trim().toLowerCase(),
           password,
-        });
+        }),
+      });
 
-      if (loginError || !data.user) {
-        setError(loginError?.message || "Login failed. Please try again.");
-        return;
+      loginStage = "reading API response";
+      const responseText = await response.text();
+
+      let result: Record<string, unknown>;
+
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        throw new Error("Login service returned an invalid response.");
       }
 
-      const { data: admin, error: adminError } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-
-      if (adminError) {
-        console.warn("ADMIN VERIFICATION ERROR:", {
-          message: adminError.message,
-          code: adminError.code,
-          details: adminError.details,
-          hint: adminError.hint,
-        });
-
-        await supabase.auth.signOut();
-
+      if (!response.ok) {
         setError(
-          `Database verification failed: ${adminError.message} (Code: ${adminError.code})`
+          typeof result.error === "string"
+            ? result.error
+            : "Login failed. Please try again."
         );
         return;
       }
 
-      if (!admin) {
-        await supabase.auth.signOut();
-
-        setError(
-          "Access denied. This account is not registered as an administrator."
-        );
+      if (
+        typeof result.access_token !== "string" ||
+        typeof result.refresh_token !== "string"
+      ) {
+        setError("Invalid login response. Please try again.");
         return;
       }
 
+      loginStage = "establishing Supabase session";
+      const { error: sessionError } =
+        await supabase.auth.setSession({
+          access_token: result.access_token,
+          refresh_token: result.refresh_token,
+        });
+
+      if (sessionError) {
+        await supabase.auth.signOut({ scope: "local" });
+        setError("Could not establish your session. Please try again.");
+        return;
+      }
+
+      loginStage = "recording admin activity";
+      await logAdminActivity({
+        action: "ADMIN_LOGIN_SUCCESS",
+        entityType: "auth",
+        entityLabel: "Admin login",
+      });
+
+      loginStage = "redirecting to admin";
       router.replace("/admin");
       router.refresh();
     } catch (err) {
-      console.error("LOGIN PROCESS ERROR:", err);
-
-      setError(
+      console.error(
+        "LOGIN PROCESS ERROR AT:", loginStage,
         err instanceof Error
-          ? err.message
-          : "An unexpected error occurred. Please try again."
+          ? { name: err.name, message: err.message, stack: err.stack }
+          : "Unknown error"
       );
+      setError("Unable to connect to the login service. Please try again.");
     } finally {
       setLoading(false);
     }

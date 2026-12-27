@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 
 const navigation = [
   {
@@ -28,6 +29,11 @@ const navigation = [
         name: "Advertisements",
         href: "/admin/advertisements",
         icon: "◈",
+      },
+      {
+        name: "Activity Logs",
+        href: "/admin/activity-logs",
+        icon: "◷",
       },
       {
         name: "Website Settings",
@@ -81,6 +87,12 @@ export default function AdminSidebar() {
 
   async function handleLogout() {
     setLoggingOut(true);
+
+    await logAdminActivity({
+      action: "ADMIN_LOGOUT",
+      entityType: "auth",
+      entityLabel: "Admin logout",
+    });
 
     await supabase.auth.signOut();
 

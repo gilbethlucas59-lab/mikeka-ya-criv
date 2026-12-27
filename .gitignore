@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 # Supabase local temporary files
 supabase/.temp/
+
+# Local Netlify folder
+.netlify
+
+# Local backups - do not commit
+*.backup
+*.before-*
+*.pre-concurrency
+/backups/

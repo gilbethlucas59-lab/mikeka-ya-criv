@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
 type Category = "free_odds" | "rollover" | "daily_tips" | "mikeka";
@@ -364,6 +365,43 @@ export default function ManageTipsPage() {
         )
       );
 
+      // Record successful tip edit.
+      await logAdminActivity({
+        action: "TIP_UPDATED",
+        entityType: "tip",
+        entityId: editingTip.id,
+        entityLabel: editTitle.trim(),
+        metadata: {
+          category: editCategory,
+          status: editStatus,
+          is_published: editPublished,
+          total_odds: totalOdds,
+          match_count: matches,
+        },
+      });
+
+      // Record publication changes separately.
+      if (editingTip.is_published !== editPublished) {
+        await logAdminActivity({
+          action: editPublished ? "TIP_PUBLISHED" : "TIP_UNPUBLISHED",
+          entityType: "tip",
+          entityId: editingTip.id,
+          entityLabel: editTitle.trim(),
+          metadata: { category: editCategory },
+        });
+      }
+
+      // Record ticket result status changes.
+      if (editingTip.status !== editStatus) {
+        await logAdminActivity({
+          action: "TIP_STATUS_CHANGED",
+          entityType: "tip",
+          entityId: editingTip.id,
+          entityLabel: editTitle.trim(),
+          metadata: { status: editStatus },
+        });
+      }
+
       let notificationMessage = "";
 
       if (!editingTip.is_published && editPublished) {
@@ -409,6 +447,38 @@ export default function ManageTipsPage() {
         )
       );
 
+      // Record publication changes.
+      if (
+        currentTip &&
+        typeof changes.is_published === "boolean" &&
+        currentTip.is_published !== changes.is_published
+      ) {
+        await logAdminActivity({
+          action: changes.is_published
+            ? "TIP_PUBLISHED"
+            : "TIP_UNPUBLISHED",
+          entityType: "tip",
+          entityId: id,
+          entityLabel: currentTip.title,
+          metadata: { category: currentTip.category },
+        });
+      }
+
+      // Record ticket result status changes.
+      if (
+        currentTip &&
+        changes.status !== undefined &&
+        currentTip.status !== changes.status
+      ) {
+        await logAdminActivity({
+          action: "TIP_STATUS_CHANGED",
+          entityType: "tip",
+          entityId: id,
+          entityLabel: currentTip.title,
+          metadata: { status: changes.status },
+        });
+      }
+
       let notificationMessage = "";
 
       if (
@@ -445,6 +515,15 @@ export default function ManageTipsPage() {
       setBusyId(null);
       return;
     }
+
+    // Record deletion after the database confirms success.
+    await logAdminActivity({
+      action: "TIP_DELETED",
+      entityType: "tip",
+      entityId: tip.id,
+      entityLabel: tip.title,
+      metadata: { category: tip.category },
+    });
 
     if (tip.screenshot_path) {
       const { error: storageError } = await supabase.storage

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
 type Placement = "homepage" | "header" | "sidebar" | "footer";
@@ -306,11 +307,24 @@ export default function AdvertisementsPage() {
           }
         }
 
+        await logAdminActivity({
+          action: "ADVERTISEMENT_UPDATED",
+          entityType: "advertisement",
+          entityId: editingId,
+          entityLabel: title.trim(),
+          metadata: {
+            placement,
+            is_active: isActive,
+          },
+        });
+
         setMessage("Advertisement updated successfully!");
       } else {
-        const { error } = await supabase
+        const { data: createdAd, error } = await supabase
           .from("advertisements")
-          .insert(values);
+          .insert(values)
+          .select("id")
+          .single();
 
         if (error) {
           if (uploadedPath) {
@@ -323,6 +337,17 @@ export default function AdvertisementsPage() {
           setMessage("Advertisement creation failed: " + error.message);
           return;
         }
+
+        await logAdminActivity({
+          action: "ADVERTISEMENT_CREATED",
+          entityType: "advertisement",
+          entityId: createdAd.id,
+          entityLabel: title.trim(),
+          metadata: {
+            placement,
+            is_active: isActive,
+          },
+        });
 
         setMessage("Advertisement created successfully!");
       }
@@ -357,6 +382,19 @@ export default function AdvertisementsPage() {
     if (error) {
       setMessage("Status update failed: " + error.message);
     } else {
+      await logAdminActivity({
+        action: ad.is_active
+          ? "ADVERTISEMENT_DEACTIVATED"
+          : "ADVERTISEMENT_ACTIVATED",
+        entityType: "advertisement",
+        entityId: ad.id,
+        entityLabel: ad.title,
+        metadata: {
+          is_active: !ad.is_active,
+          placement: ad.placement,
+        },
+      });
+
       setAds((current) =>
         current.map((item) =>
           item.id === ad.id
@@ -395,6 +433,17 @@ export default function AdvertisementsPage() {
       setBusyId(null);
       return;
     }
+
+    await logAdminActivity({
+      action: "ADVERTISEMENT_DELETED",
+      entityType: "advertisement",
+      entityId: ad.id,
+      entityLabel: ad.title,
+      metadata: {
+        placement: ad.placement,
+        is_active: ad.is_active,
+      },
+    });
 
     const { error: storageError } = await supabase.storage
       .from("ad-banners")

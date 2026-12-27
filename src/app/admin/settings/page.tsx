@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 
 type SiteSettings = {
   site_name: string;
@@ -192,6 +193,12 @@ export default function WebsiteSettingsPage() {
       if (saveError) {
         throw saveError;
       }
+
+      await logAdminActivity({
+        action: "SETTINGS_UPDATED",
+        entityType: "settings",
+        entityLabel: "Website settings",
+      });
 
       setSettings((previous) => ({
         ...previous,

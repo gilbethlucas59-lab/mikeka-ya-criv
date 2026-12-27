@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { supabase } from "@/lib/supabase";
+import { logAdminActivity } from "@/lib/admin-activity";
 
 type Category = "free_odds" | "rollover" | "daily_tips" | "mikeka";
 type TipStatus = "pending" | "won" | "lost";
@@ -214,6 +215,32 @@ export default function NewTipPage() {
         setMessageType("error");
         setMessage("Saving tip failed: " + (insertError?.message || "Tip ID unavailable."));
         return;
+      }
+
+      // Record successful tip creation.
+      await logAdminActivity({
+        action: "TIP_CREATED",
+        entityType: "tip",
+        entityId: savedTip.id,
+        entityLabel: title.trim(),
+        metadata: {
+          category,
+          status,
+          is_published: published,
+          total_odds: totalOdds,
+          match_count: matches,
+        },
+      });
+
+      // Record publication separately when the new tip is published.
+      if (published) {
+        await logAdminActivity({
+          action: "TIP_PUBLISHED",
+          entityType: "tip",
+          entityId: savedTip.id,
+          entityLabel: title.trim(),
+          metadata: { category },
+        });
       }
 
       let notificationMessage = "";
