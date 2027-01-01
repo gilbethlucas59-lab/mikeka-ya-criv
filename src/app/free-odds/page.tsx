@@ -120,7 +120,7 @@ export default function FreeOddsPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Today's Free Tips</h2>
+            <h2 className="text-2xl font-bold">Today&apos;s Free Tips</h2>
 
             <span className="text-sm text-gray-400">
               {tips.length} ticket(s)
@@ -129,7 +129,7 @@ export default function FreeOddsPage() {
 
           {loading ? (
             <p className="py-10 text-center text-gray-400">
-              Loading today's free tips...
+              Loading today&apos;s free tips...
             </p>
           ) : tips.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#111] p-10 text-center">

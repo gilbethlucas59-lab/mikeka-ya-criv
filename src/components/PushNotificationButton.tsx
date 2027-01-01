@@ -26,16 +26,20 @@ export default function PushNotificationButton() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const available =
-      "serviceWorker" in navigator &&
-      "PushManager" in window &&
-      "Notification" in window;
+    const timer = window.setTimeout(() => {
+      const available =
+        "serviceWorker" in navigator &&
+        "PushManager" in window &&
+        "Notification" in window;
 
-    setSupported(available);
+      setSupported(available);
 
-    if (available) {
-      setPermission(Notification.permission);
-    }
+      if (available) {
+        setPermission(Notification.permission);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function enableNotifications() {

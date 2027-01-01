@@ -41,7 +41,9 @@ export default function HistoryPage() {
   // Read Tanzania date after the component mounts.
   // This prevents Next.js prerender errors caused by new Date().
   useEffect(() => {
-    setToday(getTanzaniaToday());
+    const dateTimer = window.setTimeout(() => {
+      setToday(getTanzaniaToday());
+    }, 0);
 
     async function loadHistory() {
       try {
@@ -88,6 +90,10 @@ export default function HistoryPage() {
     }
 
     loadHistory();
+
+    return () => {
+      window.clearTimeout(dateTimer);
+    };
   }, []);
 
   // Only previous Tanzania dates appear in History.
@@ -444,7 +450,7 @@ export default function HistoryPage() {
                 </p>
 
                 <p className="mt-2 text-sm text-gray-500">
-                  Previous days' published tickets will automatically appear here.
+                  Previous days&apos; published tickets will automatically appear here.
                 </p>
               </div>
             )}

@@ -45,7 +45,11 @@ export default function NewTipPage() {
   const [messageType, setMessageType] = useState<"success" | "error">("error");
 
   useEffect(() => {
-    setTicketDate(getLocalDate());
+    const timer = window.setTimeout(() => {
+      setTicketDate(getLocalDate());
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const bookmaker =

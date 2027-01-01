@@ -68,8 +68,6 @@ export default function AdminHistoryPage() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadTips = useCallback(async () => {
-    setLoading(true);
-
     const { data: userData, error: userError } =
       await supabase.auth.getUser();
 
@@ -106,7 +104,11 @@ export default function AdminHistoryPage() {
   }, [router]);
 
   useEffect(() => {
-    loadTips();
+    const timer = window.setTimeout(() => {
+      void loadTips();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadTips]);
 
   function openEditForm(tip: Tip) {
@@ -541,7 +543,7 @@ export default function AdminHistoryPage() {
                 ADMIN TIPS HISTORY
               </h1>
               <p className="mt-2 text-sm text-gray-400">
-                View, search, filter and manage all tickets, including drafts and today's tickets.
+                View, search, filter and manage all tickets, including drafts and today&apos;s tickets.
               </p>
             </div>
 

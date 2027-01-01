@@ -64,7 +64,6 @@ export default function ManageTipsPage() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadTips = useCallback(async () => {
-    setLoading(true);
 
     const { data: userData, error: userError } =
       await supabase.auth.getUser();
@@ -102,7 +101,11 @@ export default function ManageTipsPage() {
   }, [router]);
 
   useEffect(() => {
-    loadTips();
+    const timer = window.setTimeout(() => {
+      void loadTips();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadTips]);
 
   function openEditForm(tip: Tip) {

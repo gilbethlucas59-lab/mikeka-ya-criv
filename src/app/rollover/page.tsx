@@ -28,13 +28,15 @@ export default function RolloverPage() {
 
   useEffect(() => {
     // Initialize the calendar using the visitor's current local date.
-    const today = new Date();
+    const dateTimer = window.setTimeout(() => {
+      const today = new Date();
 
-    setMonth(
-      new Date(today.getFullYear(), today.getMonth(), 1)
-    );
+      setMonth(
+        new Date(today.getFullYear(), today.getMonth(), 1)
+      );
 
-    setSelectedDay(today.getDate());
+      setSelectedDay(today.getDate());
+    }, 0);
 
     async function loadPage() {
       try {
@@ -64,6 +66,10 @@ export default function RolloverPage() {
     }
 
     loadPage();
+
+    return () => {
+      window.clearTimeout(dateTimer);
+    };
   }, []);
 
   const year = month.getFullYear();

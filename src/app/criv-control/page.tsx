@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { logAdminActivity } from "@/lib/admin-activity";
 
@@ -103,12 +104,12 @@ export default function AdminLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#080808] px-5 py-10 text-white">
       <div className="w-full max-w-md rounded-2xl border border-yellow-800 bg-[#111] p-8 shadow-2xl">
 
-        <a
+        <Link
           href="/"
           className="text-sm text-yellow-400 hover:underline"
         >
           ← Back to Website
-        </a>
+        </Link>
 
         <div className="mb-8 mt-8 text-center">
           <p className="font-bold tracking-[0.3em] text-yellow-400">

@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getTodayTips, type Tip } from "@/lib/tips";
 import { supabase } from "@/lib/supabase";
 
@@ -72,9 +73,9 @@ export default function MikekaPage() {
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
       <div className="mx-auto max-w-5xl">
 
-        <a href="/" className="text-sm text-blue-400 hover:underline">
+        <Link href="/" className="text-sm text-blue-400 hover:underline">
           ← Back to Home
-        </a>
+        </Link>
 
         <div className="mt-8 flex items-center gap-3">
           {logoUrl && (
@@ -116,7 +117,7 @@ export default function MikekaPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Today's Mikeka</h2>
+            <h2 className="text-2xl font-bold">Today&apos;s Mikeka</h2>
 
             <span className="text-sm text-gray-400">
               {mikeka.length} ticket(s)
@@ -125,7 +126,7 @@ export default function MikekaPage() {
 
           {loading ? (
             <p className="py-10 text-center text-gray-400">
-              Loading today's mikeka...
+              Loading today&apos;s mikeka...
             </p>
           ) : mikeka.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#111] p-10 text-center">

@@ -31,6 +31,11 @@ const navigation = [
         icon: "◈",
       },
       {
+        name: "Visitor Analytics",
+        href: "/admin/analytics",
+        icon: "▥",
+      },
+      {
         name: "Activity Logs",
         href: "/admin/activity-logs",
         icon: "◷",

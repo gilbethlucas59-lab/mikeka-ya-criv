@@ -78,14 +78,13 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
 
   const loadDashboard = useCallback(async () => {
-    setRefreshing(true);
-    setError("");
-
     try {
       const {
         data: { user },
         error: userError,
       } = await supabase.auth.getUser();
+
+      setError("");
 
       if (userError || !user) {
         router.replace("/admin/login");
@@ -144,7 +143,11 @@ export default function AdminDashboard() {
   }, [router]);
 
   useEffect(() => {
-    loadDashboard();
+    const timer = window.setTimeout(() => {
+      void loadDashboard();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadDashboard]);
 
   if (loading) {
@@ -300,7 +303,10 @@ export default function AdminDashboard() {
               </div>
 
               <button
-                onClick={loadDashboard}
+                onClick={() => {
+                  setRefreshing(true);
+                  void loadDashboard();
+                }}
                 disabled={refreshing}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-yellow-500/40 bg-yellow-400/10 px-5 py-3 text-sm font-bold text-yellow-400 transition hover:bg-yellow-400 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
               >

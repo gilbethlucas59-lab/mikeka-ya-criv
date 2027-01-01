@@ -86,11 +86,9 @@ export default function AdminActivityLogsPage() {
   const [message, setMessage] = useState("");
 
   const loadLogs = useCallback(async () => {
-    setLoading(true);
-    setMessage("");
-
     const { data: userData, error: userError } =
       await supabase.auth.getUser();
+    setMessage("");
 
     if (userError || !userData.user) {
       router.replace("/admin/login");
@@ -128,7 +126,11 @@ export default function AdminActivityLogsPage() {
   }, [router]);
 
   useEffect(() => {
-    loadLogs();
+    const timer = window.setTimeout(() => {
+      void loadLogs();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadLogs]);
 
   const visibleLogs = useMemo(() => {
@@ -173,10 +175,6 @@ export default function AdminActivityLogsPage() {
     currentPage * PAGE_SIZE
   );
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, actionFilter, dateFrom, dateTo]);
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#080808] text-white">
@@ -213,8 +211,12 @@ export default function AdminActivityLogsPage() {
             </div>
 
             <button
-              onClick={loadLogs}
-              className="rounded-lg border border-yellow-700 px-5 py-3 font-bold text-yellow-400 hover:bg-yellow-400/10"
+              onClick={() => {
+                setLoading(true);
+                void loadLogs();
+              }}
+              disabled={loading}
+              className="rounded-lg border border-yellow-700 px-5 py-3 font-bold text-yellow-400 hover:bg-yellow-400/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               ↻ REFRESH LOGS
             </button>
@@ -256,7 +258,10 @@ export default function AdminActivityLogsPage() {
                 <input
                   type="search"
                   value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setCurrentPage(1);
+                  }}
                   placeholder="Search activity..."
                   className="w-full rounded-lg border border-gray-700 bg-black p-3 text-white outline-none focus:border-yellow-400"
                 />
@@ -268,7 +273,10 @@ export default function AdminActivityLogsPage() {
                 </label>
                 <select
                   value={actionFilter}
-                  onChange={(event) => setActionFilter(event.target.value)}
+                  onChange={(event) => {
+                    setActionFilter(event.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full rounded-lg border border-gray-700 bg-black p-3 text-white"
                 >
                   {actionGroups.map((group) => (
@@ -286,7 +294,10 @@ export default function AdminActivityLogsPage() {
                 <input
                   type="date"
                   value={dateFrom}
-                  onChange={(event) => setDateFrom(event.target.value)}
+                  onChange={(event) => {
+                    setDateFrom(event.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full rounded-lg border border-gray-700 bg-black p-3 text-white"
                 />
               </div>
@@ -299,7 +310,10 @@ export default function AdminActivityLogsPage() {
                   type="date"
                   value={dateTo}
                   min={dateFrom || undefined}
-                  onChange={(event) => setDateTo(event.target.value)}
+                  onChange={(event) => {
+                    setDateTo(event.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full rounded-lg border border-gray-700 bg-black p-3 text-white"
                 />
               </div>
@@ -311,6 +325,7 @@ export default function AdminActivityLogsPage() {
                     setActionFilter("all");
                     setDateFrom("");
                     setDateTo("");
+                    setCurrentPage(1);
                   }}
                   className="w-full rounded-lg border border-yellow-700 px-4 py-3 font-semibold text-yellow-400 hover:bg-yellow-400/10"
                 >

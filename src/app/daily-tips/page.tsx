@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getTodayTips, type Tip } from "@/lib/tips";
 import { supabase } from "@/lib/supabase";
 
@@ -68,9 +69,9 @@ export default function DailyTipsPage() {
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
       <div className="mx-auto max-w-5xl">
 
-        <a href="/" className="text-sm text-blue-400 hover:underline">
+        <Link href="/" className="text-sm text-blue-400 hover:underline">
           ← Back to Home
-        </a>
+        </Link>
 
         <div className="mt-8 flex items-center gap-3">
           {logoUrl && (
@@ -112,7 +113,7 @@ export default function DailyTipsPage() {
 
         <section>
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Today's Tickets</h2>
+            <h2 className="text-2xl font-bold">Today&apos;s Tickets</h2>
 
             <span className="text-sm text-gray-400">
               {tips.length} ticket(s)

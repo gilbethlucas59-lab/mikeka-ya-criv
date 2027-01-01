@@ -73,8 +73,6 @@ export default function AdvertisementsPage() {
   const [currentImagePath, setCurrentImagePath] = useState("");
 
   const loadAds = useCallback(async () => {
-    setLoading(true);
-
     const { data: userData, error: userError } =
       await supabase.auth.getUser();
 
@@ -111,7 +109,11 @@ export default function AdvertisementsPage() {
   }, [router]);
 
   useEffect(() => {
-    loadAds();
+    const timer = window.setTimeout(() => {
+      void loadAds();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadAds]);
 
   function resetForm() {
@@ -353,6 +355,7 @@ export default function AdvertisementsPage() {
       }
 
       resetForm();
+      setLoading(true);
       await loadAds();
     } catch (error) {
       console.error("ADVERTISEMENT ERROR:", error);
