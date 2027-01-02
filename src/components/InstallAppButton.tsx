@@ -122,7 +122,7 @@ export default function InstallAppButton() {
         type="button"
         onClick={handleInstall}
         aria-label="Install MIKEKA YA CRIV application"
-        className="fixed top-4 right-4 z-[9998] flex items-center gap-2 rounded-full border border-yellow-300 bg-black px-4 py-3 text-xs font-bold text-yellow-400 shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-yellow-400 hover:text-black active:scale-95 sm:top-5 sm:right-5 sm:px-5 sm:text-sm"
+        className="fixed top-4 right-[4.25rem] z-[9998] flex items-center gap-2 rounded-full border border-yellow-300 bg-black px-4 py-3 text-xs font-bold text-yellow-400 shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-yellow-400 hover:text-black active:scale-95 sm:top-5 sm:right-[4.75rem] sm:px-5 sm:text-sm"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
