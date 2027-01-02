@@ -143,7 +143,7 @@ export default function RolloverPage() {
   const logoUrl = "/logo.png";
 
   return (
-    <main className="min-h-screen bg-[#080808] px-4 py-10 text-white md:px-6">
+    <main className="min-h-screen bg-transparent px-4 py-10 text-white md:px-6">
       <div className="mx-auto max-w-5xl">
 
         <Link

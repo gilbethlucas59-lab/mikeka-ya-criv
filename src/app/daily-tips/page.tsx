@@ -66,7 +66,7 @@ export default function DailyTipsPage() {
   const logoUrl = "/logo.png";
 
   return (
-    <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
+    <main className="min-h-screen bg-transparent px-5 py-10 text-white">
       <div className="mx-auto max-w-5xl">
 
         <Link href="/" className="text-sm text-blue-400 hover:underline">

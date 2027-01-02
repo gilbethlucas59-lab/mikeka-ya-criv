@@ -152,7 +152,7 @@ export default async function TutorialDetailsPage({
       : [];
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#080808] text-white">
+    <main className="min-h-screen overflow-hidden bg-transparent text-white">
 
       {/* HEADER */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur-xl">

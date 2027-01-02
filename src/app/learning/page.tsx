@@ -37,7 +37,7 @@ export default async function LearningPage() {
   const tutorials = (data || []) as Tutorial[];
 
   return (
-    <main className="min-h-screen bg-[#080808] text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       {/* NAVIGATION */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/95 px-4 py-4 backdrop-blur">
